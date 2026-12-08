@@ -169,7 +169,14 @@ const ensureAuthSchema = async () => {
 };
 
 const initializeAuth = () => {
-  if (!initializationPromise) initializationPromise = ensureAuthSchema();
+  // Si falla (p. ej. SQL Server aún no estaba listo al arrancar), se olvida el intento
+  // para reintentarlo en la siguiente solicitud en vez de fallar para siempre.
+  if (!initializationPromise) {
+    initializationPromise = ensureAuthSchema().catch(error => {
+      initializationPromise = null;
+      throw error;
+    });
+  }
   return initializationPromise;
 };
 
